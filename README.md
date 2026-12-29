@@ -10,7 +10,7 @@
 > [!NOTE]
 > Over time, you realize that you spend half your time in the terminal typing the same thing over and over. A couple of small functions in `~/.zshrc` can save you hours. These functions are usually unique to each person, but maybe this list will open your eyes to something new.
 > 
-> You can also find useful settings (`History`, `zshclean`, `Battery`, `Python env`, `Terminal Interface`, `Environment Variables`, `Greeting`) and integrations (`battery`, `macos`, `zsh-autosuggestions`, `zshclean`, `zsh-syntax-highlighting`, `zsh-completions`).
+> You can also find useful settings (`History`, `zshclean`, `Battery`, `Python env`, `Git`, `Terminal Interface`, `Environment Variables`, `Greeting`) and integrations (`battery`, `macos`, `zsh-autosuggestions`, `zshclean`, `zsh-syntax-highlighting`, `zsh-completions`).
 >
 > `battery` and `zshclean` are included in this repository, in [plugins](plugins). `zshclean` is a rewritten version with a preview, a confirmation and tests.
 >
@@ -131,11 +131,46 @@ env_segment() {
   [[ -n $name ]] && print -r -- "–(%F{yellow}env: %F{magenta}${name//\%/%%}%F{blue})"
 }
 
+# ~~~~~~~~~~~~~~~ Git ~~~~~~~~~~~~~~~
+
+# Branch, or the commit if there is none, and * for uncommitted changes
+git_segment() {
+  local out branch dirty
+  out=$(command git --no-optional-locks status --porcelain=v2 --branch 2>/dev/null) || return
+  local -a lines=("${(@f)out}")
+  branch=${${(M)lines:#\# branch.head *}#\# branch.head }
+  if [[ $branch == '(detached)' ]]; then
+    branch=${${(M)lines:#\# branch.oid *}#\# branch.oid }
+    branch=${branch[1,7]}
+  fi
+  [[ -n ${(M)lines:#[^\#]*} ]] && dirty='%F{red}*'
+  print -r -- "–(%F{yellow}git: %F{green}${branch//\%/%%}$dirty%F{blue})"
+}
+
 # ~~~~~~~~~~~~~~~ Terminal Interface ~~~~~~~~~~~~~~~
 
+# Prints the first line that fits the window, from the full one to the shortest
+prompt_top() {
+  local battery=$(battery_segment) tail="%F{blue}]$(git_segment)$(env_segment)"
+  local name="%F{blue}┌──(%F{green}%n@%m%F{blue})$battery-[%F{cyan}"
+  local compact="%F{blue}┌──${battery:+${battery#–}-}[%F{cyan}"
+  local short='%(3~|…/%2~|%~)' line plain
+  for line in \
+    "$name%d$tail" \
+    "$name%~$tail" \
+    "$name$short$tail" \
+    "$compact$short$tail" \
+    "$compact%1~$tail" \
+    "%F{blue}┌──[%F{cyan}%1~$tail"
+  do
+    plain=${(%)${(S)line//\%F\{*\}/}}
+    (( ${(m)#plain} <= COLUMNS )) && break
+  done
+  print -r -- "$line"
+}
+
 setopt prompt_subst
-PROMPT=$'%B%F{blue}┌──(%F{green}%n@%m%F{blue})$(battery_segment)-[%F{cyan}%d%F{blue}]$(env_segment)
-└─%F{green}#%b%f '
+PROMPT=$'%B$(prompt_top)\n└─%F{green}#%b%f '
 RPROMPT=''
 
 # ~~~~~~~~~~~~~~~ Environment Variables ~~~~~~~~~~~~~~~
@@ -547,7 +582,13 @@ fi
   <img src=".assets/greeting.png" alt="Greeting in a new tab">
 </p>
 
-**Prompt colors:**
+**Prompt:**
+
+<p align="center">
+  <img src=".assets/prompt.png" alt="Prompt in windows of different width">
+</p>
+
+The end of the line shows the git branch, with `*` for uncommitted changes, and the active Python or Conda environment. When the line doesn't fit the window, the prompt gets shorter step by step: `~` instead of the home folder, only the last two folders, no user name, only the current folder, no battery.
 
 | State | Battery color |
 |---|---|
@@ -555,8 +596,6 @@ fi
 | On battery, above 50 % | green |
 | On battery, 21–50 % | yellow |
 | On battery, 20 % or less | red |
-
-An active Python or Conda environment is shown at the end of the line: `(env: demo)`.
 
 **Examples of functions:**
 
