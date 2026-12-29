@@ -1,7 +1,27 @@
 ###########################################
 # Battery plugin for oh-my-zsh            #
-# Author: kraloveckey                     #
+# Original Author: Peter hoeg (peterhoeg) #
+# Email: peter@speartail.com              #
 ###########################################
+# Author: Sean Jones (neuralsandwich)     #
+# Email: neuralsandwich@gmail.com         #
+# Modified to add support for Apple Mac   #
+###########################################
+# Author: J (927589452)                   #
+# Modified to add support for FreeBSD     #
+###########################################
+# Author: Avneet Singh (kalsi-avneet)     #
+# Modified to add support for Android     #
+###########################################
+# Author: Not Pua (im-notpua)             #
+# Modified to add support for OpenBSD     #
+###########################################
+# Modified by kraloveckey                 #
+# Percentage is shown while charging too  #
+###########################################
+# Based on the battery plugin from oh-my-zsh (MIT License)
+# Copyright (c) 2009-2026 Robby Russell and contributors
+# https://github.com/ohmyzsh/ohmyzsh/tree/master/plugins/battery
 
 : ${BATTERY_SHOW_WATTS:=false}
 

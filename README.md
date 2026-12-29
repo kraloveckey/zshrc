@@ -3,14 +3,30 @@
 <h4 align="center">Hello there! Here you will find zsh configuration and practical aliases, functions, settings, integrations 🐁</h4>
 
 <h4 align="center">
-  <a href="https://github.com/kraloveckey/zshrc"><img src=".assets/zsh.png" width=300 height=250 lt=".zshrc"></a> <br> <br> <p align="center"> » <b><code><a href="https://github.com/kraloveckey/zshrc/issues">All suggestions are welcome</a></code></b> « <br><br></p>
+  <a href="https://github.com/kraloveckey/zshrc"><img src=".assets/zsh.png" width=300 height=250 alt=".zshrc"></a> <br> <br> <p align="center"> » <b><code><a href="https://github.com/kraloveckey/zshrc/issues">All suggestions are welcome</a></code></b> « <br><br></p>
 </h4>
 
 
 > [!NOTE]
 > Over time, you realize that you spend half your time in the terminal typing the same thing over and over. A couple of small functions in `~/.zshrc` can save you hours. These functions are usually unique to each person, but maybe this list will open your eyes to something new.
 > 
-> You can also find useful settings (`History`, `Terminal Interface`, `Environment Variables`) and integrations (`battery`, `macos`, `zsh-autosuggestions`, `zshclean`, `zsh-syntax-highlighting`, `zsh-completions`, `git-flow-completion` and optional `ghost-complete`).
+> You can also find useful settings (`History`, `Battery`, `Python env`, `Terminal Interface`, `Environment Variables`, `Greeting`) and integrations (`battery`, `macos`, `zsh-autosuggestions`, `zshclean`, `zsh-syntax-highlighting`, `zsh-completions`).
+>
+> For an autocomplete popup in the style of Fig, take a look at [figxit](https://github.com/en3sis/figxit) or [zest](https://github.com/rostik32/zest).
+
+**Installation:**
+
+```shell
+git clone https://github.com/kraloveckey/zshrc.git
+mkdir -p ~/.zsh/plugins
+cp -R zshrc/plugins/battery ~/.zsh/plugins/
+
+for repo in zshzoo/macos zsh-users/zsh-completions zsh-users/zsh-autosuggestions zsh-users/zsh-syntax-highlighting; do
+  git clone --depth 1 "https://github.com/$repo.git" ~/.zsh/plugins/"${repo##*/}"
+done
+```
+
+Then copy the two blocks below to `~/.zshrc` and `~/.zsh/dotfile.zsh` and open a new tab. Plugins you don't install are skipped.
 
 **.zshrc**:
 
@@ -41,22 +57,6 @@
 # Plugins below are loaded manually for portability.
 #
 # -----------------------
-# Terminal autocomplete engine inspired by Fig
-# -----------------------
-#
-# Install ghost-complete:
-#   https://github.com/StanMarek/ghost-complete
-#
-# Quick install:
-#   brew install StanMarek/tap/ghost-complete
-#   ghost-complete install
-#
-# Multi-terminal support is available but disabled by default. 
-# To enable it, add to ~/.config/ghost-complete/config.toml:
-#
-# [experimental]
-# multi_terminal = true
-
 
 # ~~~~~~~~~~~~~~~ Integrations ~~~~~~~~~~~~~~~
 
@@ -75,6 +75,9 @@ setopt EXTENDED_HISTORY
 
 # ~~~~~~~~~~~~~~~ Battery ~~~~~~~~~~~~~~~
 
+BATTERY_CHARGING="⚡️"
+BATTERY_SHOW_WATTS=true
+
 battery_segment() {
   setopt localoptions extendedglob
   (( $+functions[battery_pct_prompt] )) || return
@@ -84,28 +87,29 @@ battery_segment() {
   b=${b//\%[FK]\{[^\}]#\}/}
   b=${b//\%[\{\}fkBb]/}
   b=${${b#\[}%\]}
-  b=${b//\%\%/%} 
+  b=${b//\%\%/%}
   [[ -n $b ]] || return
-  
-  if [[ $b != *$BATTERY_CHARGING* && $b == (#b)([0-9]##)* ]]; then
+
+  b=${b/ [—–-] ##⚡/ ⚡}
+  if [[ $b != *⚡* && $b == (#b)[^0-9]#([0-9]##)%* ]]; then
     if   (( match[1] > 50 )); then c=green
     elif (( match[1] > 20 )); then c=yellow
     else c=red
     fi
-  fi  
-      
-  print -r -- "–[%F{$c}${b//\%/%%}%F{blue}]"
+  fi
+
+  print -r -- "–[%F{$c}${b//\%/ %%}%F{blue}]"
 }
- 
+
 # ~~~~~~~~~~~~~~~ Python env ~~~~~~~~~~~~~~~
 
 export VIRTUAL_ENV_DISABLE_PROMPT=1
 
 env_segment() {
-  local name   
+  local name
   if [[ -n $VIRTUAL_ENV ]]; then
     name=$VIRTUAL_ENV_PROMPT
-    name=${${name#\(}%\)*}  
+    name=${${name#\(}%\)*}
     [[ -n $name ]] || name=${VIRTUAL_ENV:t}
     [[ $name == (.venv|venv) ]] && name=${VIRTUAL_ENV:h:t}
   elif [[ -n $CONDA_DEFAULT_ENV ]]; then
@@ -113,7 +117,7 @@ env_segment() {
   fi
   [[ -n $name ]] && print -r -- "–(%F{yellow}env: %F{magenta}${name//\%/%%}%F{blue})"
 }
- 
+
 # ~~~~~~~~~~~~~~~ Terminal Interface ~~~~~~~~~~~~~~~
 
 setopt prompt_subst
@@ -126,9 +130,10 @@ RPROMPT=''
 export LANG="en_US.UTF-8"
 export CLICOLOR=1
 export LSCOLORS=GxFxCxDxBxegedabagaced
-export VISUAL="/Applications/Visual\ Studio\ Code.app/Contents/Resources/app/bin/code"
+export VISUAL="/Applications/Visual\ Studio\ Code.app/Contents/Resources/app/bin/code --wait"
 export EDITOR=nano
-export TERM="tmux-256color"
+typeset -U path PATH
+export PATH="$PATH:$HOME/.local/bin"
 
 # ~~~~~~~~~~~~~~~ Colors ~~~~~~~~~~~~~~~
 
@@ -292,6 +297,7 @@ extract() {
       *.tar) tar xf "$1" ;;
       *.tbz2) tar xjf "$1" ;;
       *.tgz) tar xzf "$1" ;;
+      *.tar.xz|*.txz) tar xJf "$1" ;;
       *.zip) unzip "$1" ;;
       *.7z) 7z x "$1" ;;
       *) echo "unknown archive" ;;
@@ -300,11 +306,14 @@ extract() {
 }
 
 # wh: Quick weather check via wttr.in
-alias wh='curl wttr.in'
+# Usage: wh / wh London / wh New York
+wh() {
+  curl -s "https://wttr.in/${(j:+:)${=*}}"
+}
 
 # myip: Check your public IP address
 myip() {
-  curl -s ifconfig.io
+  curl -s https://ifconfig.io
 }
 
 # ipinfo: Find a domain's IP address
@@ -321,7 +330,7 @@ cls() {
 alias ttyshare='tty-share --public --readonly'
 
 # ttykill: Kill all tty-share sessions. Finds and terminates running tty-share processes
-alias ttykill='kill $(ps aux | grep "tty-share" | awk "{print \$2}")'
+alias ttykill='pkill -f tty-share'
 
 # ar3: Add static route via utun3 interface (VPN tunnel)
 # Usage: ar3 10.10.10.10
@@ -351,20 +360,130 @@ alias dnsc='sudo dscacheutil -flushcache;sudo killall -HUP mDNSResponder'
 # update-stuff: Command-line interface for updating macOS (brew install mas)
 alias update-stuff='echo "Updating Homebrew..." && brew update && brew upgrade && brew upgrade --cask --greedy && brew cleanup && echo "Updating App Store apps..." && mas upgrade && echo "Update finished!"'
 
-# enable-touchid-sudo: Enable Touch ID authentication for sudo in macOS
+# enable-touchid-sudo: Enable Touch ID authentication for sudo in macOS (Sonoma or later, survives system updates)
 enable-touchid-sudo() {
-  sudo sed -i '.bak' '2s/^/auth       sufficient     pam_tid.so\'$'\n/g' /etc/pam.d/sudo
+  sed 's/^#auth/auth/' /etc/pam.d/sudo_local.template | sudo tee /etc/pam.d/sudo_local
 }
+
+# ~~~~~~~~~~~~~~~ Greeting ~~~~~~~~~~~~~~~
+
+# greeting: Logo and system status in a new tab (macOS only)
+# "ext" sends one request to ifconfig.io per tab, remove it if you don't need your public IP here
+greeting() {
+  zmodload zsh/datetime
+
+  local boot=$(sysctl -n kern.boottime)
+  boot=${${boot#*sec = }%%,*}
+  local -i up=$(( EPOCHSECONDS - boot ))
+  local cpu_load=${${(s: :)"$(sysctl -n vm.loadavg)"}[2]}
+  local mem=${"$(memory_pressure -Q 2>/dev/null)"##*: }
+  local disk=$(df -H /System/Volumes/Data | awk 'NR==2 {print $4 " / " $2}')
+  local ip=$(ifconfig 2>/dev/null | awk '/^[a-z]/ {u = /^en/} u && $1 == "inet" && $2 !~ /^169\.254/ {printf "%s%s", s, $2; s = " "}')
+  local vpn=$(ifconfig 2>/dev/null | awk '/^[a-z]/ {u = /^(utun|ipsec|ppp)/} u && $1 == "inet" {printf "%s%s", s, $2; s = " "}')
+  local dns=$(scutil --dns 2>/dev/null | awk '/^resolver #2/ {exit} /nameserver\[/ {printf "%s%s", s, $3; s = " "}')
+  local ext=$(curl -4 -s --max-time 1 https://ifconfig.io 2>/dev/null)
+  [[ $ext == <->.<->.<->.<-> ]] || ext=''
+
+  local -a art=(
+    '      ⢀⣠⡴⠖⠛⠛⠛⠛⠲⢦⣄'
+    '    ⢀⣴⢛⣁⣠⣤⣤⣤⣤⣤⣤⣄⣈⡻⣦⡀'
+    '  ⢀⣤⡞⠁⠉⠉        ⠉⠙⠛⠷⣤⡀'
+    '⢀⡴⠋⡿                ⣦⠙⢦⡀'
+    '⣾⠁⢸⡇    ⣿      ⣿    ⢹⡄⠈⣷'
+    '⢿ ⢸⡇    ⣿      ⣿    ⢸⠃ ⡿'
+    '⠈⢷⣄⠳               ⢀⡿⣠⠞⠁'
+    '  ⠉⠳⣦⣤⣀⡀        ⢀⡀⢀⡾⠛⠁'
+    '    ⠈⠻⣭⡙⠛⠛⠓⠒⠒⠚⠛⠛⢋⣵⠟⠁'
+    '      ⠈⠙⠲⠦⣤⣤⣤⣤⠴⠞⠋'
+  )
+  local -a label=(os cpu up load ram disk ip ext dns vpn)
+  local -a value=(
+    "macOS $(sw_vers -productVersion)"
+    "$(sysctl -n machdep.cpu.brand_string)"
+    "$(( up / 86400 ))d $(( up % 86400 / 3600 ))h $(( up % 3600 / 60 ))m"
+    "$cpu_load"
+    "${mem:-?} free"
+    "$disk free"
+    "${ip:-offline}"
+    "${ext:-n/a}"
+    "${dns:-none}"
+    "${vpn:-off}"
+  )
+
+  local -i i x t n k room cols=${COLUMNS:-80}
+  local -a side
+  local -a quote=('Hello there, Neo...' 'The Matrix has you...' 'Follow the white rabbit...')
+  local -a parts
+  local cell v
+  if   (( cols >= 72 )); then room=16
+  elif (( cols >= 50 )); then room=$(( cols - 32 ))
+  else room=$(( cols - 6 ))
+  fi
+  (( room < 5 )) && return
+
+  for (( n = 1; n <= $#label; n++ )); do
+    (( cols >= 72 )) && room=$(( n <= 5 ? 16 : cols - 56 ))
+    v=$value[n]
+    if [[ $label[n] == (ip|dns|vpn) ]]; then
+      parts=(${=v}) k=$#parts
+      while (( k > 1 && $#v > room )); do
+        (( k-- ))
+        v="${(j: :)parts[1,k]} +$(( $#parts - k ))"
+      done
+    fi
+    cell=${(%):-"%F{cyan}${(r:4:)label[n]}%f %${room}>…>${v//\%/%%}%>>"}
+    if (( cols >= 72 )); then
+      if (( n <= 5 )); then
+        x=$(( 19 - $#v )); (( x < 3 )) && x=3
+        side[n*2]=$cell${(l:x:)}
+      else
+        side[(n-5)*2]+=$cell
+      fi
+    else
+      side[n]=$cell
+    fi
+  done
+
+  print
+  if (( cols < 50 )); then
+    print -rl -- ${side:#}
+    print
+    return
+  fi
+
+  local row ch line
+  for (( i = 1; i <= $#art; i++ )); do
+    row=${(r:24:)art[i]} line=''
+    for (( x = 0; x < 24; x++ )); do
+      ch=$row[x+1]
+      if [[ $ch != ' ' ]]; then
+        t=$(( (i - 1) * 2 + x ))
+        ch=$'\e'"[38;2;$(( 100 + 35 * t / 34 ));$(( 145 - 20 * t / 34 ));$(( 223 + 10 * t / 34 ))m$ch"
+      fi
+      line+=$ch
+    done
+    print -r -- "$line"$'\e[0m  '"${side[i]}"
+  done
+  print
+  if (( cols >= 76 )); then
+    print -P -- "%F{green}${(r:26:)quote[1]}${(r:24:)quote[2]}${quote[3]}%f"
+  else
+    print -P -- "%F{green}${(F)quote}%f"
+  fi
+  print
+}
+
+[[ $OSTYPE == darwin* && -o interactive && $SHLVL -eq 1 ]] && greeting
 ```
 
 ---
 
-**dotfile.zsh**:
+**dotfile.zsh** (save it as `~/.zsh/dotfile.zsh`, plugins go to `~/.zsh/plugins/`):
 
 ```shell
 # dotfile.zsh
 
-### battery – https://github.com/kraloveckey/zshrc/plugins/battery
+### battery – https://github.com/kraloveckey/zshrc/tree/main/plugins/battery
 if [ -d "$HOME/.zsh/plugins/battery" ]; then
 
 source "$HOME/.zsh/plugins/battery/battery.plugin.zsh"
@@ -374,6 +493,13 @@ fi
 if [ -d "$HOME/.zsh/plugins/macos" ]; then
 
 source "$HOME/.zsh/plugins/macos/macos.zsh"
+fi
+
+### zsh-completions – https://github.com/zsh-users/zsh-completions
+if [ -d "$HOME/.zsh/plugins/zsh-completions" ]; then
+
+source "$HOME/.zsh/plugins/zsh-completions/zsh-completions.plugin.zsh"
+autoload -Uz compinit; compinit;
 fi
 
 ### zsh-autosuggestions – https://github.com/zsh-users/zsh-autosuggestions
@@ -392,20 +518,41 @@ fi
 if [ -d "$HOME/.zsh/plugins/zsh-syntax-highlighting" ]; then
 
 source "$HOME/.zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
-fi
-
-### zsh-completions – https://github.com/zsh-users/zsh-completions
-if [ -d "$HOME/.zsh/plugins/zsh-completions" ]; then
-
-source "$HOME/.zsh/plugins/zsh-completions/zsh-completions.plugin.zsh"
-autoload -Uz compinit; compinit;
+ZSH_HIGHLIGHT_STYLES[path]='fg=cyan'
+ZSH_HIGHLIGHT_STYLES[path_prefix]='fg=cyan'
+ZSH_HIGHLIGHT_STYLES[precommand]='fg=green'
+ZSH_HIGHLIGHT_STYLES[autodirectory]='fg=green'
+ZSH_HIGHLIGHT_STYLES[suffix-alias]='fg=green'
 fi
 ```
 
 ---
 
-**Example of command execution:**
+**Greeting in a new tab:**
+
+<p align="center">
+  <img src=".assets/greeting.png" alt="Greeting in a new tab">
+</p>
+
+**Prompt colors:**
+
+| State | Battery color |
+|---|---|
+| Charging or plugged in | cyan |
+| On battery, above 50 % | green |
+| On battery, 21–50 % | yellow |
+| On battery, 20 % or less | red |
+
+An active Python or Conda environment is shown at the end of the line: `(env: demo)`.
+
+**Examples of functions:**
+
+<p align="center">
+  <img src=".assets/examples.png" alt="Examples of functions">
+</p>
+
+**Weather report with `wh`:**
 
 <h1 align="center">
-  <a href="https://github.com/kraloveckey/zshrc"><img src=".assets/wh.png" lt="Example of command execution"></a></p>
+  <a href="https://github.com/kraloveckey/zshrc"><img src=".assets/wh.png" alt="Weather report with wh"></a>
 </h1>
