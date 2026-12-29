@@ -357,7 +357,7 @@ ar4() {
     sudo route add -host "$1" -interface utun4
 }
 
-# trash: Safe rm
+# trash: Delete files for good (rm -rf) after a confirmation, not to the Trash
 trash() {
   ls -FCsd -- "$@"
   printf 'Delete? [y/N] '
