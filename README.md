@@ -10,7 +10,7 @@
 > [!NOTE]
 > Over time, you realize that you spend half your time in the terminal typing the same thing over and over. A couple of small functions in `~/.zshrc` can save you hours. These functions are usually unique to each person, but maybe this list will open your eyes to something new.
 > 
-> You can also find useful settings (`History`, `Battery`, `Python env`, `Terminal Interface`, `Environment Variables`, `Greeting`) and integrations (`battery`, `macos`, `zsh-autosuggestions`, `zshclean`, `zsh-syntax-highlighting`, `zsh-completions`).
+> You can also find useful settings (`History`, `zshclean`, `Battery`, `Python env`, `Terminal Interface`, `Environment Variables`, `Greeting`) and integrations (`battery`, `macos`, `zsh-autosuggestions`, `zshclean`, `zsh-syntax-highlighting`, `zsh-completions`).
 >
 > `battery` and `zshclean` are included in this repository, in [plugins](plugins). `zshclean` is a rewritten version with a preview, a confirmation and tests.
 >
@@ -74,6 +74,17 @@ setopt HIST_IGNORE_SPACE  # Don't save when prefixed with space
 setopt HIST_IGNORE_DUPS   # Don't save duplicate lines
 setopt SHARE_HISTORY      # Share history between sessions
 setopt EXTENDED_HISTORY
+
+# ~~~~~~~~~~~~~~~ zshclean ~~~~~~~~~~~~~~~
+
+# Only for the zshclean plugin, skip this block if you don't use it:
+# https://github.com/kraloveckey/zshrc/tree/main/plugins/zshclean
+#
+# Files that zshclean keeps, relative to $HOME
+ZSHCLEAN_EXCLUDE=(
+  '.cache/uv'
+  '.cache/pip'
+)
 
 # ~~~~~~~~~~~~~~~ Battery ~~~~~~~~~~~~~~~
 
