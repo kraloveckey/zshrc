@@ -12,6 +12,8 @@
 > 
 > You can also find useful settings (`History`, `Battery`, `Python env`, `Terminal Interface`, `Environment Variables`, `Greeting`) and integrations (`battery`, `macos`, `zsh-autosuggestions`, `zshclean`, `zsh-syntax-highlighting`, `zsh-completions`).
 >
+> `battery` and `zshclean` are included in this repository, in [plugins](plugins). `zshclean` is a rewritten version with a preview, a confirmation and tests.
+>
 > For an autocomplete popup in the style of Fig, take a look at [figxit](https://github.com/en3sis/figxit) or [zest](https://github.com/rostik32/zest).
 
 **Installation:**
@@ -19,7 +21,7 @@
 ```shell
 git clone https://github.com/kraloveckey/zshrc.git
 mkdir -p ~/.zsh/plugins
-cp -R zshrc/plugins/battery ~/.zsh/plugins/
+cp -R zshrc/plugins/battery zshrc/plugins/zshclean ~/.zsh/plugins/
 
 for repo in zshzoo/macos zsh-users/zsh-completions zsh-users/zsh-autosuggestions zsh-users/zsh-syntax-highlighting; do
   git clone --depth 1 "https://github.com/$repo.git" ~/.zsh/plugins/"${repo##*/}"
@@ -508,7 +510,7 @@ if [ -d "$HOME/.zsh/plugins/zsh-autosuggestions" ]; then
 source "$HOME/.zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
 fi
 
-### zshclean – https://github.com/bepisdev/zshclean
+### zshclean – https://github.com/kraloveckey/zshrc/tree/main/plugins/zshclean
 if [ -d "$HOME/.zsh/plugins/zshclean" ]; then
 
 source "$HOME/.zsh/plugins/zshclean/zshclean.plugin.zsh"
