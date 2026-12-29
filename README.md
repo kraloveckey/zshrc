@@ -57,7 +57,13 @@
 # [experimental]
 # multi_terminal = true
 
+
+# ~~~~~~~~~~~~~~~ Integrations ~~~~~~~~~~~~~~~
+
+[[ -f "$HOME/.zsh/dotfile.zsh" ]] && builtin source "$HOME/.zsh/dotfile.zsh"
+
 # ~~~~~~~~~~~~~~~ History ~~~~~~~~~~~~~~~
+
 HISTFILE=${ZDOTDIR:-$HOME}/.zsh_history
 HISTSIZE=100000
 SAVEHIST=100000
@@ -67,18 +73,53 @@ setopt HIST_IGNORE_DUPS   # Don't save duplicate lines
 setopt SHARE_HISTORY      # Share history between sessions
 setopt EXTENDED_HISTORY
 
-# ~~~~~~~~~~~~~~~ Terminal Interface ~~~~~~~~~~~~~~~
-
-PROMPT=$'%F{blue}%B┌──%B(%B%F{green}%n@%m%b%F{blue}%B)-%B[%F{cyan}%d%F{blue}%B]%F{011}
-%F{blue}%B└─%B%F{green}#%b%F{reset} '
-
 # ~~~~~~~~~~~~~~~ Battery ~~~~~~~~~~~~~~~
 
-autoload -U colors && colors
-BATTERY_CHARGING="⚡️️"
-BATTERY_SHOW_WATTS=true
+battery_segment() {
+  setopt localoptions extendedglob
+  (( $+functions[battery_pct_prompt] )) || return
+  local b="$(battery_pct_prompt)" c=cyan
+
+  b=${b//$'\e'\[[0-9;]#m/}
+  b=${b//\%[FK]\{[^\}]#\}/}
+  b=${b//\%[\{\}fkBb]/}
+  b=${${b#\[}%\]}
+  b=${b//\%\%/%} 
+  [[ -n $b ]] || return
+  
+  if [[ $b != *$BATTERY_CHARGING* && $b == (#b)([0-9]##)* ]]; then
+    if   (( match[1] > 50 )); then c=green
+    elif (( match[1] > 20 )); then c=yellow
+    else c=red
+    fi
+  fi  
+      
+  print -r -- "–[%F{$c}${b//\%/%%}%F{blue}]"
+}
+ 
+# ~~~~~~~~~~~~~~~ Python env ~~~~~~~~~~~~~~~
+
+export VIRTUAL_ENV_DISABLE_PROMPT=1
+
+env_segment() {
+  local name   
+  if [[ -n $VIRTUAL_ENV ]]; then
+    name=$VIRTUAL_ENV_PROMPT
+    name=${${name#\(}%\)*}  
+    [[ -n $name ]] || name=${VIRTUAL_ENV:t}
+    [[ $name == (.venv|venv) ]] && name=${VIRTUAL_ENV:h:t}
+  elif [[ -n $CONDA_DEFAULT_ENV ]]; then
+    name=${CONDA_DEFAULT_ENV:t}
+  fi
+  [[ -n $name ]] && print -r -- "–(%F{yellow}env: %F{magenta}${name//\%/%%}%F{blue})"
+}
+ 
+# ~~~~~~~~~~~~~~~ Terminal Interface ~~~~~~~~~~~~~~~
+
 setopt prompt_subst
-RPROMPT='$(battery_pct_prompt)'
+PROMPT=$'%B%F{blue}┌──(%F{green}%n@%m%F{blue})$(battery_segment)-[%F{cyan}%d%F{blue}]$(env_segment)
+└─%F{green}#%b%f '
+RPROMPT=''
 
 # ~~~~~~~~~~~~~~~ Environment Variables ~~~~~~~~~~~~~~~
 
@@ -314,10 +355,6 @@ alias update-stuff='echo "Updating Homebrew..." && brew update && brew upgrade &
 enable-touchid-sudo() {
   sudo sed -i '.bak' '2s/^/auth       sufficient     pam_tid.so\'$'\n/g' /etc/pam.d/sudo
 }
-
-# ~~~~~~~~~~~~~~~ Integrations ~~~~~~~~~~~~~~~
-
-[[ -f "$HOME/.zsh/dotfile.zsh" ]] && builtin source "$HOME/.zsh/dotfile.zsh"
 ```
 
 ---
