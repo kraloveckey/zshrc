@@ -10,7 +10,7 @@
 > [!NOTE]
 > Over time, you realize that you spend half your time in the terminal typing the same thing over and over. A couple of small functions in `~/.zshrc` can save you hours. These functions are usually unique to each person, but maybe this list will open your eyes to something new.
 > 
-> You can also find useful settings (`History`, `zshclean`, `Battery`, `Python env`, `Git`, `Terminal Interface`, `Environment Variables`, `Greeting`) and integrations (`battery`, `macos`, `zsh-autosuggestions`, `zshclean`, `zsh-syntax-highlighting`, `zsh-completions`).
+> You can also find useful settings (`History`, `zshclean`, `Battery`, `Python env`, `Git`, `Command time`, `Terminal Interface`, `Environment Variables`, `Greeting`) and integrations (`battery`, `macos`, `zsh-autosuggestions`, `zshclean`, `zsh-syntax-highlighting`, `zsh-completions`).
 >
 > `battery` and `zshclean` are included in this repository, in [plugins](plugins). `zshclean` is a rewritten version with a preview, a confirmation and tests.
 >
@@ -147,30 +147,62 @@ git_segment() {
   print -r -- "–(%F{yellow}git: %F{green}${branch//\%/%%}$dirty%F{blue})"
 }
 
+# ~~~~~~~~~~~~~~~ Command time ~~~~~~~~~~~~~~~
+
+# Shows how long the last command took, from 5 seconds
+TOOK_MIN=5
+
+zmodload zsh/datetime
+autoload -Uz add-zsh-hook
+
+took_start() { TOOK_START=$EPOCHSECONDS }
+took_stop() {
+  TOOK_LAST=$(( ${TOOK_START:+EPOCHSECONDS - TOOK_START} + 0 ))
+  TOOK_START=
+}
+add-zsh-hook preexec took_start
+add-zsh-hook precmd took_stop
+
+took_segment() {
+  (( TOOK_LAST >= TOOK_MIN )) || return
+  local -i s=$TOOK_LAST
+  local out="$(( s % 60 ))s"
+  (( s >= 60 )) && out="$(( s / 60 % 60 ))m $out"
+  (( s >= 3600 )) && out="$(( s / 3600 ))h $out"
+  print -r -- "–(%F{yellow}took: %F{cyan}$out%F{blue})"
+}
+
 # ~~~~~~~~~~~~~~~ Terminal Interface ~~~~~~~~~~~~~~~
 
-# Prints the first line that fits the window, from the full one to the shortest
+# Prints the first line that fits the window, from the full one to the shortest.
+# Over SSH user@host is orange and never hidden.
 prompt_top() {
   local battery=$(battery_segment) tail="%F{blue}]$(git_segment)$(env_segment)"
-  local name="%F{blue}┌──(%F{green}%n@%m%F{blue})$battery-[%F{cyan}"
-  local compact="%F{blue}┌──${battery:+${battery#–}-}[%F{cyan}"
-  local short='%(3~|…/%2~|%~)' line plain
+  local took=$(took_segment) short='%(3~|…/%2~|%~)' line plain
+  local host='(%F{green}%n@%m%F{blue})'
+  local compact="┌──${battery:+${battery#–}-}[" least='┌──['
+  if [[ -n $SSH_CONNECTION ]]; then
+    host='(%F{214}%n@%m%F{blue})'
+    compact="┌──$host$battery-[" least="┌──$host-["
+  fi
   for line in \
-    "$name%d$tail" \
-    "$name%~$tail" \
-    "$name$short$tail" \
-    "$compact$short$tail" \
-    "$compact%1~$tail" \
-    "%F{blue}┌──[%F{cyan}%1~$tail"
+    "┌──$host$battery-[%F{cyan}%d$tail$took" \
+    "┌──$host$battery-[%F{cyan}%~$tail$took" \
+    "┌──$host$battery-[%F{cyan}$short$tail$took" \
+    "$compact%F{cyan}$short$tail$took" \
+    "$compact%F{cyan}%1~$tail$took" \
+    "$least%F{cyan}%1~$tail$took" \
+    "$least%F{cyan}%1~$tail"
   do
     plain=${(%)${(S)line//\%F\{*\}/}}
     (( ${(m)#plain} <= COLUMNS )) && break
   done
-  print -r -- "$line"
+  print -r -- "%F{blue}$line"
 }
 
+# The # is red when the last command failed
 setopt prompt_subst
-PROMPT=$'%B$(prompt_top)\n└─%F{green}#%b%f '
+PROMPT=$'%B$(prompt_top)\n└─%(?.%F{green}.%F{red})#%b%f '
 RPROMPT=''
 
 # ~~~~~~~~~~~~~~~ Environment Variables ~~~~~~~~~~~~~~~
@@ -215,10 +247,16 @@ alias la='ls -lathr'
 # ll: Detailed file listing, long format with human-readable sizes
 alias ll='ls -lah'
 
-# mkey: Generate SSH key (RSA 4096-bit)
-# Usage: mkey ~/.ssh/id_rsa_custom
+# mkey: Generate SSH key (Ed25519, or RSA 4096-bit for old servers)
+# Usage: mkey ~/.ssh/id_custom / mkey ~/.ssh/id_custom rsa
 mkey() {
-    ssh-keygen -t rsa -b 4096 -f "$1"
+  if [[ -z $1 || ${2:-ed25519} != (ed25519|rsa) ]]; then
+    echo "Usage: mkey FILE [rsa]"
+    return 1
+  fi
+  local -a type=(-t ed25519)
+  [[ $2 == rsa ]] && type=(-t rsa -b 4096)
+  ssh-keygen $type -a 100 -C "${1:t}" -f "$1"
 }
 
 # rusts: Full TCP port scan with rustscan + nmap scripts
@@ -253,11 +291,12 @@ fd() {
   find . -type d -iname "*$1*" 2>/dev/null
 }
 
-# serve: Quick Python HTTP server (Python 3)
+# serve: Quick Python HTTP server (Python 3), only for this computer
+# Usage: serve / serve 9000 / serve 8000 0.0.0.0 (open to the network)
 serve() {
-  local port=${1:-8000}
-  echo "Serving on http://localhost:$port"
-  python3 -m http.server "$port"
+  local port=${1:-8000} host=${2:-127.0.0.1}
+  echo "Serving on http://$host:$port"
+  python3 -m http.server "$port" --bind "$host"
 }
 
 # path: Pretty-print your $PATH
@@ -585,10 +624,20 @@ fi
 **Prompt:**
 
 <p align="center">
-  <img src=".assets/prompt.png" alt="Prompt in windows of different width">
+  <img src=".assets/status.png" alt="Command time, failed command and SSH in the prompt">
 </p>
 
-The end of the line shows the git branch, with `*` for uncommitted changes, and the active Python or Conda environment. When the line doesn't fit the window, the prompt gets shorter step by step: `~` instead of the home folder, only the last two folders, no user name, only the current folder, no battery.
+- **git:** the current branch, with `*` for uncommitted changes.
+- **env:** the active Python or Conda environment.
+- **took:** how long the last command ran, from 5 seconds. Change it with `TOOK_MIN`.
+- **#** is green, or red when the last command failed.
+- **user@host** is orange over SSH, so you don't mix up a server with your own computer.
+
+When the line doesn't fit the window, the prompt gets shorter step by step: `~` instead of the home folder, only the last two folders, no user name (except over SSH), only the current folder, no battery.
+
+<p align="center">
+  <img src=".assets/prompt.png" alt="Prompt in windows of different width">
+</p>
 
 | State | Battery color |
 |---|---|
