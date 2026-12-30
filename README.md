@@ -631,6 +631,10 @@ brew install fzf zoxide
 zoxide add ~/projects/*(/)
 ```
 
+<p align="center">
+  <img src=".assets/fzf-zoxide.png" alt="Going to folders with z and searching the history with Ctrl+R">
+</p>
+
 Figxit has its own installer, read it before you run it. It adds one line to the end of `~/.zshrc`:
 
 ```zsh
@@ -647,6 +651,10 @@ figxit config set enter insert
 
 Figxit also keeps its own copy of your command history on your computer. To turn that off, run `figxit config set history off`.
 
+<p align="center">
+  <img src=".assets/figxit.png" alt="List of git subcommands from figxit under the prompt">
+</p>
+
 **Greeting in a new tab:**
 
 <p align="center">
@@ -656,7 +664,7 @@ Figxit also keeps its own copy of your command history on your computer. To turn
 **Prompt:**
 
 <p align="center">
-  <img src=".assets/status.png" alt="Command time, failed command and SSH in the prompt">
+  <img src=".assets/status.png" alt="Command time, failed command, Ctrl+C and SSH in the prompt">
 </p>
 
 - **git:** the current branch, with `*` for uncommitted changes.
