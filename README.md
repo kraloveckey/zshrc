@@ -10,11 +10,11 @@
 > [!NOTE]
 > Over time, you realize that you spend half your time in the terminal typing the same thing over and over. A couple of small functions in `~/.zshrc` can save you hours. These functions are usually unique to each person, but maybe this list will open your eyes to something new.
 > 
-> You can also find useful settings (`History`, `zshclean`, `Battery`, `Python env`, `Git`, `Command time`, `Terminal Interface`, `Environment Variables`, `Greeting`) and integrations (`battery`, `macos`, `zsh-autosuggestions`, `zshclean`, `zsh-syntax-highlighting`, `zsh-completions`).
+> You can also find useful settings (`History`, `zshclean`, `Battery`, `Python env`, `Git`, `Command time`, `Terminal Interface`, `Environment Variables`, `Greeting`, `fzf / zoxide`) and integrations (`battery`, `macos`, `zsh-autosuggestions`, `zshclean`, `zsh-syntax-highlighting`, `zsh-completions`).
 >
 > `battery` and `zshclean` are included in this repository, in [plugins](plugins). `zshclean` is a rewritten version with a preview, a confirmation and tests.
 >
-> For an autocomplete popup in the style of Fig, take a look at [figxit](https://github.com/en3sis/figxit) or [zest](https://github.com/rostik32/zest).
+> For an autocomplete list in the style of Fig, there is [figxit](https://github.com/en3sis/figxit), see Optional tools below. Another option is [zest](https://github.com/rostik32/zest).
 
 **Installation:**
 
@@ -192,9 +192,9 @@ prompt_top() {
   print -r -- "%F{blue}$line"
 }
 
-# The # is red when the last command failed
+# The # is red when the last command failed, orange after Ctrl+C
 setopt prompt_subst
-PROMPT=$'%B$(prompt_top)\n└─%(?.%F{green}.%F{red})#%b%f '
+PROMPT=$'%B$(prompt_top)\n└─%(130?.%F{214}.%(?.%F{green}.%F{red}))#%b%f '
 RPROMPT=''
 
 # ~~~~~~~~~~~~~~~ Environment Variables ~~~~~~~~~~~~~~~
@@ -554,6 +554,12 @@ greeting() {
 }
 
 [[ $OSTYPE == darwin* && -o interactive && $SHLVL -eq 1 ]] && greeting
+
+# ~~~~~~~~~~~~~~~ fzf / zoxide ~~~~~~~~~~~~~~~
+
+# Keep it at the end of the file, only the figxit line goes after it
+(( $+commands[fzf] )) && source <(fzf --zsh)
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 ```
 
 ---
@@ -608,6 +614,39 @@ fi
 
 ---
 
+**Optional tools:**
+
+The config works without them and turns on `fzf` and `zoxide` by itself when they are installed.
+
+| Tool | What it adds |
+|---|---|
+| [fzf](https://github.com/junegunn/fzf) (0.48 or later) | `Ctrl+R` searches the history, `Ctrl+T` inserts a file |
+| [zoxide](https://github.com/ajeetdsouza/zoxide) | `z zshrc` goes to a folder you visited before, by a part of its name. `zi` shows a list to choose from |
+| [figxit](https://github.com/en3sis/figxit) (beta) | A list of subcommands, options and files under the prompt while you type |
+
+```zsh
+brew install fzf zoxide
+
+# Let zoxide know your folders right away
+zoxide add ~/projects/*(/)
+```
+
+Figxit has its own installer, read it before you run it. It adds one line to the end of `~/.zshrc`:
+
+```zsh
+curl -fsSL https://github.com/en3sis/figxit/releases/download/preview/get.sh -o /tmp/figxit.sh
+less /tmp/figxit.sh
+sh /tmp/figxit.sh
+```
+
+By default Enter inserts the selected row and runs the line at once. To only insert it:
+
+```zsh
+figxit config set enter insert
+```
+
+Figxit also keeps its own copy of your command history on your computer. To turn that off, run `figxit config set history off`.
+
 **Greeting in a new tab:**
 
 <p align="center">
@@ -623,7 +662,7 @@ fi
 - **git:** the current branch, with `*` for uncommitted changes.
 - **env:** the active Python or Conda environment.
 - **took:** how long the last command ran, from 5 seconds. Change it with `TOOK_MIN`.
-- **#** is green, or red when the last command failed.
+- **#** is green, red when the last command failed, or orange after Ctrl+C.
 - **user@host** is orange over SSH, so you don't mix up a server with your own computer.
 
 When the line doesn't fit the window, the prompt gets shorter step by step: `~` instead of the home folder, only the last two folders, no user name (except over SSH), only the current folder, no battery.
