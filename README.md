@@ -34,7 +34,7 @@ Then copy the two blocks below to `~/.zshrc` and `~/.zsh/dotfile.zsh` and open a
 
 ```shell
 # -----------------------
-# ZSH + Oh My Zsh setup
+# ZSH setup
 # -----------------------
 #
 # Install Zsh:
@@ -48,14 +48,8 @@ Then copy the two blocks below to `~/.zshrc` and `~/.zsh/dotfile.zsh` and open a
 # Set as default shell:
 #   chsh -s $(which zsh)
 #
-# Install Oh My Zsh:
-#   https://github.com/ohmyzsh/ohmyzsh/wiki/Installing-ZSH
-#
-# Quick install:
-#   sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
-#
 # Note:
-# This config does NOT depend on oh-my-zsh.
+# This config does NOT need Oh My Zsh.
 # Plugins below are loaded manually for portability.
 #
 # -----------------------
@@ -645,6 +639,45 @@ When the line doesn't fit the window, the prompt gets shorter step by step: `~` 
 | On battery, above 50 % | green |
 | On battery, 21–50 % | yellow |
 | On battery, 20 % or less | red |
+
+**Commands:**
+
+| Files and folders | What it does |
+|---|---|
+| `ls`, `la`, `ll` | List files in color, with hidden files sorted by time, with details |
+| `mkcd a/b/c` | Create a folder with its parents and go into it |
+| `up 2` | Go up by this number of folders |
+| `ff report`, `fd docs` | Find files or folders by a part of the name |
+| `tre` | Show a tree without `.git` and `node_modules` (needs `tree`) |
+| `extract file.tar.xz` | Unpack an archive of any common type (`.rar` needs `unrar`, `.7z` needs `7z`) |
+| `top-size`, `dirsize docs` | Show the 10 largest items here, or the size of one folder |
+| `trash file` | Delete for good after a confirmation, not to the Trash |
+
+| Network and security | What it does |
+|---|---|
+| `mkey ~/.ssh/id_custom` | Create an Ed25519 SSH key, add `rsa` for old servers |
+| `rusts 192.168.1.1` | Scan all TCP ports (needs `rustscan` and `nmap`) |
+| `ports` | Show what is listening on your computer |
+| `serve 8000` | Share the current folder over HTTP, only for this computer |
+| `myip`, `ipinfo example.com` | Show your public IP, or the IP of a domain |
+| `extract-ip access.log` | Print all unique IPv4 addresses from a file |
+| `ar3 10.10.10.10`, `ar4 10.10.10.10` | Route a host through `utun3` or `utun4` (macOS) |
+| `ttyshare`, `ttykill` | Share the terminal by a public read-only link, or stop sharing (needs `tty-share`) |
+| `dnsc` | Clear the DNS cache (macOS) |
+
+| Git, history and system | What it does |
+|---|---|
+| `gcap "message"` | Add all changes, commit and push |
+| `git-undo` | Undo the last commit and keep its changes |
+| `hist ssh`, `h 20` | Search the history, or show the last commands |
+| `mans tar extract` | Search inside a man page |
+| `psg nginx` | Find a process |
+| `path`, `colors` | Print `$PATH` line by line, or all 256 colors |
+| `cls` | Clear the screen and the scrollback |
+| `wh London` | Show the weather |
+| `greeting`, `whichpill` | Show the greeting again, or choose a pill |
+| `update-stuff` | Update Homebrew and App Store apps (macOS, needs `mas`) |
+| `enable-touchid-sudo` | Use Touch ID for `sudo` (macOS Sonoma or later) |
 
 **Examples of functions:**
 
