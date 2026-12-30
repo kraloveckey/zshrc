@@ -48,9 +48,7 @@ Then copy the two blocks below to `~/.zshrc` and `~/.zsh/dotfile.zsh` and open a
 # Set as default shell:
 #   chsh -s $(which zsh)
 #
-# Note:
-# This config does NOT need Oh My Zsh.
-# Plugins below are loaded manually for portability.
+# Plugins are loaded from ~/.zsh/dotfile.zsh, without a plugin manager.
 #
 # -----------------------
 
@@ -204,8 +202,9 @@ RPROMPT=''
 export LANG="en_US.UTF-8"
 export CLICOLOR=1
 export LSCOLORS=GxFxCxDxBxegedabagaced
-export VISUAL="/Applications/Visual\ Studio\ Code.app/Contents/Resources/app/bin/code --wait"
 export EDITOR=nano
+# VS Code if it is installed, nano if not
+[[ -d "/Applications/Visual Studio Code.app" ]] && export VISUAL="/Applications/Visual\ Studio\ Code.app/Contents/Resources/app/bin/code --wait"
 typeset -U path PATH
 export PATH="$PATH:$HOME/.local/bin"
 
